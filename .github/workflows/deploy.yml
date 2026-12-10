@@ -35,17 +35,34 @@ jobs:
           source tools-sdk/emsdk_env.sh
           emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel 2
-          for file in index.html escape.js escape.wasm; do test -s "build/site/$file"; done
-      - name: Smoke-test browser build under a subpath
+      - name: Validate the site before uploading
         run: |
-          npm install --no-save --package-lock=false playwright@1.55.0
-          npx playwright install --with-deps chromium firefox
-          python3 -m http.server 4173 --bind 127.0.0.1 --directory build > /tmp/escape-server.log 2>&1 &
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node tests/browser.cjs
+          for file in index.html escape.js escape.wasm; do test -s "build/site/$file"; done
+          node --check build/site/escape.js
+          node -e 'new WebAssembly.Module(require("node:fs").readFileSync("build/site/escape.wasm"))'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/site
+  browser-tests:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: build/pages-artifact
+      - name: Smoke-test the Pages artifact under a subpath
+        run: |
+          mkdir -p build/site
+          tar -xf build/pages-artifact/artifact.tar -C build/site
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium firefox
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory build > /tmp/escape-server.log 2>&1 &
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:4173/site/ -o /dev/null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node tests/browser.cjs
   deploy:
     needs: build
     runs-on: ubuntu-24.04

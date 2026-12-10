@@ -16,8 +16,8 @@ Clang's frontend parsed the C++11 rules and test translation unit using the exis
 
 1. Compile and run `tests/rules.cpp` against the actual rules in `src/escape.cpp`. Tests compare BFS lengths against an independent frontier traversal, check route adjacency, invalid endpoints and an isolated exit, and exercise a visible intercept followed by loss of contact, search and patrol.
 2. Simulate collection, locked and unlocked exits, the three-sector progression, final victory and replay. Cross actors on a single edge to check capture priority, one-life deduction, preserved keys, recovery, zero-bounded score and Game Over. Simulate patrol steps across all nine difficulty/sector combinations.
-3. Build the web target on Ubuntu. Require nonempty HTML, JavaScript and WebAssembly before browser testing.
-4. Serve the artifact over HTTP in a nested directory. Launch Chromium and Firefox, load the module, move with the arrow keys, and check the running simulation through a read-only probe. Verify that pause freezes both actors and active time, resume advances time, and browser blur returns to pause. Check scaled canvas bounds and collect browser errors. Deployment depends on these checks.
+3. Build the web target on Ubuntu. Require nonempty HTML, JavaScript and WebAssembly, then check the generated JavaScript syntax and compile the WebAssembly module in Node. Deployment requires this build job to pass.
+4. Download the same Pages artifact in the **browser-tests** job and serve it over HTTP in a nested directory. Chromium and Firefox check movement, pause, resume, focus loss, canvas bounds and browser errors. This job runs alongside deployment and reports browser failures with the browser name and failing interaction.
 
 To run the rules suite on a Linux machine with a C++ compiler:
 
