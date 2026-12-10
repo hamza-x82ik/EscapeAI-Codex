@@ -1,0 +1,5 @@
+/build/
+/tools-sdk/
+/node_modules/
+*.exe
+*.o

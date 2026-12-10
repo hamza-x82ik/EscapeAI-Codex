@@ -1,0 +1,61 @@
+name: Build and deploy Escape the AI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: escape-ai-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test gameplay rules
+        run: |
+          g++ -std=c++11 -Wall -Wextra -pedantic tests/rules.cpp -o /tmp/escape-tests
+          /tmp/escape-tests
+      - name: Check out the Emscripten 3.1.74 SDK
+        uses: actions/checkout@v4
+        with:
+          repository: emscripten-core/emsdk
+          ref: 3d6d8ee910466516a53e665b86458faa81dae9ba
+          path: tools-sdk
+      - name: Install pinned Emscripten SDK
+        run: |
+          tools-sdk/emsdk install 3.1.74
+          tools-sdk/emsdk activate 3.1.74
+      - name: Compile raylib and the game
+        run: |
+          source tools-sdk/emsdk_env.sh
+          emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          for file in index.html escape.js escape.wasm; do test -s "build/site/$file"; done
+      - name: Smoke-test browser build under a subpath
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium firefox
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory build > /tmp/escape-server.log 2>&1 &
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node tests/browser.cjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: release
+        uses: actions/deploy-pages@v4

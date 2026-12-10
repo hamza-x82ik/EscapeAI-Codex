@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escape the AI | Facility Security</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070e15;color:#dfeee8;font:16px system-ui;min-height:100svh;display:grid;place-items:center}
+main{position:relative;width:min(100%,156.25svh,1250px)}canvas{display:block;width:100%!important;height:auto!important;aspect-ratio:25/16;outline:none}
+#status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:2rem;background:#070e15;color:#7ef7cc}#status[hidden]{display:none}
+</style></head>
+<body><main><canvas id="canvas" width="1000" height="640" tabindex="0" aria-label="Escape the AI. Enter starts. Move with WASD or arrow keys. P pauses.">A browser with WebGL is required.</canvas>
+<div id="status" role="status">Loading facility systems…</div></main>
+<script>
+const canvas=document.getElementById('canvas'), statusBox=document.getElementById('status');
+function failed(){statusBox.hidden=false;statusBox.textContent='The game could not start. Check your connection and WebGL support, then reload.';}
+var Module={canvas:canvas,onAbort:failed,onRuntimeInitialized(){statusBox.hidden=true;canvas.focus();}};
+canvas.addEventListener('pointerdown',()=>canvas.focus());
+canvas.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();});
+function pauseOnLeave(){if(Module._suspendRun)Module._suspendRun();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnLeave();});
+window.addEventListener('blur',pauseOnLeave);
+window.addEventListener('unhandledrejection',failed);
+</script><script src="./escape.js" onerror="failed()"></script></body></html>
