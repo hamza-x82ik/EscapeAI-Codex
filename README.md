@@ -23,11 +23,11 @@ The Laboratory has two keys, the Research Facility has three and the Security Co
 
 ## Publish from your GitHub account
 
-1. Create the public repository `hamza-x82ik/escape-ai-codex`. Use `main` as its default branch.
+1. Create the public repository `hamza-x82ik/EscapeAI-Codex`. Use `main` as its default branch.
 2. In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. If necessary, enable workflows in the repository's **Actions** tab.
 3. Push the contents of this project folder to `main`, including the hidden `.github/workflows/deploy.yml`. The repository root should contain this README and CMakeLists.txt.
 4. Open **Actions → Build and deploy Escape the AI**. Inspect the **build** job for rules tests, compilation, artifact checks and browser tests. A failed step expands to show its log. After correcting a failed build, push again. Use **Run workflow → main** to start a fresh build manually.
-5. When **deploy** succeeds, open its **github-pages** environment link. Expected address: <https://hamza-x82ik.github.io/escape-ai-codex/>.
+5. When **deploy** succeeds, open its **github-pages** environment link. The expected address is <https://hamza-x82ik.github.io/EscapeAI-Codex/>.
 
 The Ubuntu runner builds raylib 5.5 with Emscripten 3.1.74. The website consists of `index.html`, `escape.js` and `escape.wasm`. To integrate it into the future arcade, copy the whole generated site directory into `/escape-ai/` and link to that directory. Serve it over HTTP(S).
 

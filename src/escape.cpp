@@ -323,7 +323,7 @@ void arena() {
         } else {
             DrawRectangle(left,top,n-1,n-1,panel);
             DrawPixel(left+3,top+3,line);
-            if (tile=='K') keyIcon((int)c.x-2,(int)(c.y+2*std::sin(GetTime()*3+x)),n/3);
+            if (tile=='K') keyIcon((int)c.x-2,(int)(c.y+2*std::sin(g.elapsed*3+x)),n/3);
             if (tile=='E') {
                 Color color=g.keys==g.needed ? mint : gold;
                 DrawRectangleLinesEx({(float)left+3,(float)top+3,(float)n-6,(float)n-6},2,color);
