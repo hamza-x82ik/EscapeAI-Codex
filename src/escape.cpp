@@ -429,6 +429,18 @@ extern "C" EMSCRIPTEN_KEEPALIVE void suspendRun() {
     if (g.screen==Playing) g.screen=Paused;
     g.buffered=g.held={0,0};
 }
+// Read-only browser test probe. Time and positions come from the simulation.
+extern "C" EMSCRIPTEN_KEEPALIVE double readRunState(int field) {
+    switch (field) {
+        case 0: return g.screen;
+        case 1: return g.elapsed;
+        case 2: return px(g.runner);
+        case 3: return py(g.runner);
+        case 4: return px(g.hunter);
+        case 5: return py(g.hunter);
+        default: return -1;
+    }
+}
 #endif
 int main() {
     InitWindow(Width,Height,"Escape the AI");

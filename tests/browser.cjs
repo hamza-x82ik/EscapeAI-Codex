@@ -1,5 +1,7 @@
 const { chromium, firefox } = require('playwright');
 const assert = require('node:assert/strict');
+const [screen, elapsed, runnerX] = [0, 1, 2];
+const [menu, playing, paused] = [0, 1, 2]; // Screen values in src/escape.cpp.
 
 async function check(engine) {
   const browser = await engine.launch({headless: false});
@@ -9,38 +11,63 @@ async function check(engine) {
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
     await page.goto('http://127.0.0.1:4173/site/');
-    await page.waitForFunction(() => typeof Module._suspendRun === 'function' && document.querySelector('#status').hidden);
+    await page.waitForFunction(() => typeof Module._readRunState === 'function' && document.querySelector('#status').hidden);
     const canvas = page.locator('canvas');
     await canvas.focus();
-    async function press(key) {
+    const waitForScreen = expected => page.waitForFunction(
+      ([field, value]) => Module._readRunState(field) === value, [screen, expected]
+    );
+    const read = field => page.evaluate(field => Module._readRunState(field), field);
+    const snapshot = () => page.evaluate(() =>
+      [0, 1, 2, 3, 4, 5].map(field => Module._readRunState(field))
+    );
+    async function press(key, expected) {
       await page.keyboard.down(key);
-      await page.waitForTimeout(100);
-      await page.keyboard.up(key);
+      try {
+        await waitForScreen(expected);
+      } finally {
+        await page.keyboard.up(key);
+      }
     }
-    const frame = async () => {
-      await page.waitForTimeout(120);
-      return canvas.screenshot();
-    };
-    const menu = await frame();
-    await press('Enter');
-    const arena = await frame();
-    assert(!arena.equals(menu), 'Enter should open the facility');
+    await waitForScreen(menu);
+    await press('Enter', playing);
+    const startX = await read(runnerX);
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(250);
-    await page.keyboard.up('ArrowRight');
-    await press('p');
-    const paused = await frame();
-    assert(!paused.equals(arena), 'Pause should display the overlay');
-    assert(paused.equals(await frame()), 'Paused screen should stay still');
-    await press('p');
-    assert(!paused.equals(await frame()), 'Resume should close the overlay');
+    try {
+      await page.waitForFunction(([field, x]) => Module._readRunState(field) > x, [runnerX, startX]);
+    } finally {
+      await page.keyboard.up('ArrowRight');
+    }
+    await press('p', paused);
+    const frozen = await snapshot();
+    await page.keyboard.down('ArrowRight');
+    try {
+      await page.waitForTimeout(250);
+      assert.deepEqual(await snapshot(), frozen, 'Pause should freeze both actors and active time');
+    } finally {
+      await page.keyboard.up('ArrowRight');
+    }
+    await press('p', playing);
+    await page.waitForFunction(([field, time]) => Module._readRunState(field) > time, [elapsed, frozen[elapsed]]);
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-    await frame();
-    await press('Escape');
+    await waitForScreen(paused);
+    await press('Escape', menu);
     await page.setViewportSize({width: 820, height: 480});
     const bounds = await canvas.boundingBox();
-    assert(bounds.width <= 820 && bounds.height <= 481);
+    assert(bounds && bounds.width > 0 && bounds.height > 0 && bounds.width <= 820 && bounds.height <= 481);
     assert.deepEqual(errors, []);
+    console.log(`PASS: ${engine.name()} loaded the game and verified movement, pause, resume, blur and canvas bounds.`);
   } finally { await browser.close(); }
 }
-(async () => { await check(chromium); await check(firefox); })().catch(e => {console.error(e); process.exitCode=1;});
+(async () => {
+  for (const engine of [chromium, firefox]) {
+    try {
+      await check(engine);
+    } catch (error) {
+      throw new Error(`${engine.name()} smoke test failed`, { cause: error });
+    }
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
